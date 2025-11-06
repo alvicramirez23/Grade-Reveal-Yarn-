@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DepEd Quarterly Grade Calculator</title>
+    <!-- Tailwind CSS with Custom Color Configuration -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Custom Tailwind Configuration (Uses CSS Variables for Theming)
+        tailwind.config = {
+            darkMode: 'class', // Enable dark mode based on 'dark' class on HTML tag
+            theme: {
+                extend: {
+                    colors: {
+                        // WW - Blue Component
+                        'ww': {
+                            50: 'var(--color-ww-50)',
+                            100: 'var(--color-ww-100)',
+                            200: 'var(--color-ww-200)',
+                            600: 'var(--color-ww-600)',
+                            800: 'var(--color-ww-800)',
+                        },
+                        // PT - Red Component
+                        'pt': {
+                            50: 'var(--color-pt-50)',
+                            100: 'var(--color-pt-100)',
+                            200: 'var(--color-pt-200)',
+                            600: 'var(--color-ww-600)',
+                            800: 'var(--color-ww-800)',
+                        },
+                        // QA - Yellow Component
+                        'qa': {
+                            50: 'var(--color-qa-50)',
+                            100: 'var(--color-qa-100)',
+                            200: 'var(--color-qa-200)',
+                            600: 'var(--color-qa-600)',
+                            800: 'var(--color-qa-800)',
+                        },
+                        // General UI colors for dark mode transition
+                        'main-bg': 'var(--color-main-bg)',
+                        'card-bg': 'var(--color-card-bg)',
+                        'text-default': 'var(--color-text-default)',
+                        'text-subtle': 'var(--color-text-subtle)',
+                        'border-default': 'var(--color-border-default)',
+                        'input-bg': 'var(--color-input-bg)',
+                        'primary': 'var(--color-primary)', // New primary color for main action
+                    },
+                },
+            },
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* --- CSS Variables for Light/Dark Theme --- */
+        :root {
+            /* Light Mode Defaults */
+            --color-main-bg: #f7f9fb;
+            --color-card-bg: #ffffff;
+            --color-text-default: #1f2937;
+            --color-text-subtle: #4b5563;
+            --color-border-default: #e5e7eb;
+            --color-input-bg: #ffffff;
+            --color-primary: #1d4ed8; /* blue-700 (Note: this is unused for the main download button now) */
+
+            /* WW - Blue Palette (Light Mode) */
+            --color-ww-50: #EFF6FF; /* bg */
+            --color-ww-100: #DBEAFE; /* total bg */
+            --color-ww-200: #BFDBFE; /* button bg */
+            --color-ww-600: #2563EB; /* button hover */
+            --color-ww-800: #1E40AF; /* text */
+
+            /* PT - Red Palette (Light Mode) */
+            --color-pt-50: #FEF2F2;
+            --color-pt-100: #FEE2E2;
+            --color-pt-200: #FCA5A5;
+            --color-pt-600: #DC2626;
+            --color-pt-800: #991B1B;
+
+            /* QA - Yellow Palette (Light Mode) */
+            --color-qa-50: #FFFBEB;
+            --color-qa-100: #FEF3C7;
+            --color-qa-200: #FDE68A;
+            --color-qa-600: #D97706;
+            --color-qa-800: #B45309;
+        }
+
+        /* --- Dark Mode Overrides --- */
+        .dark {
+            --color-main-bg: #111827;
+            --color-card-bg: #1f2937;
+            --color-text-default: #f3f4f6;
+            --color-text-subtle: #9ca3af;
+            --color-border-default: #374151;
+            --color-input-bg: #1f2937;
+            --color-primary: #3b82f6; /* blue-500 */
+
+            /* WW - Blue Palette (Dark Mode) */
+            --color-ww-50: #1E3A8A; /* bg (blue-800) */
+            --color-ww-100: #172554; /* total bg (blue-900) */
+            --color-ww-200: #3B82F6; /* button bg (blue-500) */
+            --color-ww-600: #93C5FD; /* button hover (blue-300) */
+            --color-ww-800: #BFDBFE; /* text (blue-200) */
+
+            /* PT - Red Palette (Dark Mode) */
+            --color-pt-50: #7F1D1D;
+            --color-pt-100: #450A0A;
+            --color-pt-200: #F87171;
+            --color-pt-600: #FCA5A5;
+            --color-pt-800: #FECACA;
+
+            /* QA - Yellow Palette (Dark Mode) */
+            --color-qa-50: #78350F;
+            --color-qa-100: #422006;
+            --color-qa-200: #FCD34D;
+            --color-qa-600: #FDE68A;
+            --color-qa-800: #FEF3C7;
+        }
+
+        /* --- General Styling --- */
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: var(--color-main-bg);
+            transition: background-color 0.3s ease;
+        }
+        .card { 
+            box-shadow: 0 8px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.08); 
+            background-color: var(--color-card-bg);
+            color: var(--color-text-default);
+            transition: background-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .dark .card {
+            box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.5); 
+        }
+        .input-field { 
+            border: 1px solid var(--color-border-default); 
+            padding: 0.5rem; 
+            border-radius: 0.375rem; 
+            transition: border-color 0.15s ease-in-out, background-color 0.3s ease;
+            background-color: var(--color-input-bg);
+            color: var(--color-text-default);
+        }
+        .input-field:focus { 
+            border-color: var(--color-primary); 
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.4); 
+            outline: none; 
+            background-color: var(--color-input-bg);
+        }
+        .score-container { max-height: 400px; overflow-y: auto; }
+        .score-container::-webkit-scrollbar { width: 8px; }
+        .score-container::-webkit-scrollbar-thumb { 
+            background-color: var(--color-border-default); 
+            border-radius: 4px; 
+        }
+        .dark .score-container::-webkit-scrollbar-thumb {
+             background-color: #4b5563;
+        }
+        .entry-row input {
+            padding-left: 0.25rem;
+            padding-right: 0.25rem;
+            margin: 0 2px;
+        }
+        optgroup {
+            font-weight: 700;
+            color: var(--color-text-default);
+            padding: 4px 0;
+            border-bottom: 1px solid var(--color-border-default);
+        }
+        .card h2 { color: var(--color-text-default); border-color: var(--color-border-default); }
+        .card label { color: var(--color-text-subtle); }
+    </style>
+</head>
+<body class="p-4 md:p-8 min-h-screen flex items-start justify-center relative">
+
+    <!-- Dark Mode Toggle Button (Fixed Position) -->
+    <button id="theme-toggle" class="absolute top-4 right-4 md:top-8 md:right-8 p-2 rounded-full text-text-default bg-card-bg hover:shadow-lg transition duration-300 z-10" onclick="toggleDarkMode()">
+        <svg id="sun-icon" class="w-6 h-6 hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.5-1.591l-1.591 1.591M3 12h2.25m-.386-6.364l1.591 1.591M12 18a6 6 0 100-12 6 6 0 000 12z" />
+        </svg>
+        <svg id="moon-icon" class="w-6 h-6 hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.585.748-3.75a9.752 9.752 0 1010.51 10.51z" />
+        </svg>
+    </button>
+    <!-- Main Container -->
+    <div class="w-full max-w-5xl space-y-8 mt-12 md:mt-0">
+        <header class="text-center mb-6 space-y-4">
+            <h1 class="text-3xl font-bold text-text-default">Grade Reveal Yarn?</h1>
+            
+            <!-- Instruction Card View -->
+            <div class="card p-4 rounded-xl bg-gray-900 text-white border border-gray-700 max-w-3xl mx-auto shadow-inner">
+                <p class="text-gray-300 text-base font-medium">
+                    <strong class="text-ww-200 font-semibold">Instruction:</strong> Input <strong class="text-gray-100">Raw Scores (RS)</strong> and <strong class="text-gray-100">Highest Possible Scores (HPS)</strong> to calculate <strong class="text-gray-100">Initial Grade (IG)</strong> and transmute to <strong class="text-gray-100">Quarterly Grade (QG)</strong>.
+                </p>
+            </div>
+            <!-- End Instruction Card View -->
+        </header>
+
+        <!-- STUDENT AND CLASS INFORMATION CARD -->
+        <div id="student-info-card" class="card p-6 rounded-xl">
+            <h2 class="text-xl font-semibold mb-4 border-b pb-2">Student and Class Information</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                
+                <!-- Name -->
+                <div>
+                    <label for="student-name" class="block text-xs font-medium">Name:</label>
+                    <input type="text" id="student-name" class="input-field w-full text-sm mt-1">
+                </div>
+                
+                <!-- Grade Selector -->
+                <div>
+                    <label for="student-grade" class="block text-xs font-medium">Grade:</label>
+                    <select id="student-grade" class="input-field w-full text-sm mt-1">
+                        <option value="" disabled selected>Select Grade</option>
+                        <optgroup label="Elementary">
+                            <option value="1">Grade 1</option>
+                            <option value="2">Grade 2</option>
+                            <option value="3">Grade 3</option>
+                            <option value="4">Grade 4</option>
+                            <option value="5">Grade 5</option>
+                            <option value="6">Grade 6</option>
+                        </optgroup>
+                        <optgroup label="Junior High School (JHS)">
+                            <option value="7">Grade 7</option>
+                            <option value="8">Grade 8</option>
+                            <option value="9">Grade 9</option>
+                            <option value="10">Grade 10</option>
+                        </optgroup>
+                        <optgroup label="Senior High School (SHS)">
+                            <option value="11">Grade 11</option>
+                            <option value="12">Grade 12</option>
+                        </optgroup>
+                    </select>
+                </div>
+                
+                <!-- Section -->
+                <div>
+                    <label for="student-section" class="block text-xs font-medium">Section:</label>
+                    <input type="text" id="student-section" class="input-field w-full text-sm mt-1">
+                </div>
+                
+                <!-- Subject Teacher -->
+                <div>
+                    <label for="subject-teacher" class="block text-xs font-medium">Subject Teacher:</label>
+                    <input type="text" id="subject-teacher" class="input-field w-full text-sm mt-1">
+                </div>
+
+                <!-- Quarter Number -->
+                <div>
+                    <label for="quarter-number" class="block text-xs font-medium">Quarter Number:</label>
+                    <select id="quarter-number" class="input-field w-full text-sm mt-1">
+                        <option value="1">Quarter 1</option>
+                        <option value="2">Quarter 2</option>
+                        <option value="3">Quarter 3</option>
+                        <option value="4">Quarter 4</option>
+                    </select>
+                </div>
+
+                <!-- Placeholder for completeness -->
+                <div class="hidden md:block"></div> 
+            </div>
+        </div>
+
+
+        <!-- Subject Selector Card -->
+        <div id="subject-selector-card" class="card p-6 rounded-xl">
+            <label for="subject-group" class="block text-sm font-medium text-text-default mb-2">Select K-12 Subject and View Component Weights</label>
+            <div class="flex flex-col md:flex-row md:space-x-4">
+                <!-- Dropdown (JHS/Elementary First) -->
+                <select id="subject-group" class="input-field w-full md:w-1/2 mb-4 md:mb-0" oninput="calculateInitialGrade()">
+                    
+                    <!-- JHS / Elementary Subjects (Grades 1-10) - DO 8, s. 2015 -->
+                    <optgroup label="JHS / Elementary Subjects (Grades 1-10) - DO 8, s. 2015">
+                        <option value="English" selected>English / Filipino / AP / EsP</option>
+                        <option value="Science">Science</option>
+                        <option value="Mathematics">Mathematics</option>
+                        <option value="MAPEH">MAPEH / EPP / TLE</option>
+                    </optgroup>
+                    
+                    <!-- SHS Subjects (Grades 11-12) - Based on Table 5 -->
+                    <optgroup label="SHS Subjects (Grades 11-12) - Based on Table 5">
+                        <option value="SHS_Core_Subjects">Core Subjects</option>
+                        <option value="SHS_Academic_AllOther">Academic Track - All Other Subjects</option>
+                        <option value="SHS_Academic_ResearchImmersion">Academic Track - Research / Immersion / Capstone</option>
+                        <option value="SHS_TVL_AllOther">TVL / Sports / Arts Track - All Other Subjects</option>
+                        <option value="SHS_TVL_ResearchImmersion">TVL / Sports / Arts Track - Research / Immersion</option>
+                    </optgroup>
+                </select>
+                
+                <!-- Weight Display -->
+                <div id="weight-display" class="w-full md:w-1/2 p-3 rounded-xl flex flex-col md:flex-row items-center justify-around text-center font-extrabold text-ww-800 transition duration-300">
+                    <!-- Weights will be injected here by JS -->
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Quarterly Grade Calculation Card -->
+        <div class="card p-6 rounded-xl">
+            <!-- Scoring Components Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                <!-- WRITTEN WORKS (WW) - Blue -->
+                <div class="bg-ww-50 p-4 rounded-lg flex flex-col transition duration-300">
+                    <h3 class="font-semibold text-lg text-ww-800 mb-2">Written Works (WW)</h3>
+                    <!-- Header with Entry No. column -->
+                    <div class="flex items-center text-xs font-semibold text-text-subtle pb-1 border-b border-border-default">
+                        <span class="w-1/12 text-center">No.</span>
+                        <span class="w-4/12 pl-2">Description</span>
+                        <span class="w-3/12 text-center text-[10px]">Raw Score (RS)</span>
+                        <span class="w-3/12 text-center text-[10px]">Highest Possible Score (HPS)</span>
+                        <span class="w-1/12 text-center"></span> <!-- Space for Delete button -->
+                    </div>
+                    <div id="ww-scores" class="space-y-1 score-container flex-grow pt-1">
+                        <!-- Inputs are generated by JS -->
+                    </div>
+                    <button onclick="addEntry('ww')" class="mt-3 text-xs py-1.5 bg-ww-200 text-ww-800 rounded-lg hover:bg-ww-600 hover:text-white transition duration-150 font-medium shadow-md hover:shadow-lg">
+                        + Add New Entry
+                    </button>
+                    <div class="flex space-x-2 font-bold mt-4 pt-3 border-t border-ww-200">
+                        <div id="ww-total-raw" class="w-1/2 bg-ww-100 p-2 rounded-md text-sm text-ww-800 transition duration-300">Total RS: 0</div>
+                        <div id="ww-total-hps" class="w-1/2 bg-ww-100 p-2 rounded-md text-sm text-ww-800 transition duration-300">Total HPS: 0</div>
+                    </div>
+                </div>
+
+                <!-- PERFORMANCE TASKS (PT) - Red -->
+                <div class="bg-pt-50 p-4 rounded-lg flex flex-col transition duration-300">
+                    <h3 class="font-semibold text-lg text-pt-800 mb-2">Performance Tasks (PT)</h3>
+                    <!-- Header with Entry No. column -->
+                    <div class="flex items-center text-xs font-semibold text-text-subtle pb-1 border-b border-border-default">
+                        <span class="w-1/12 text-center">No.</span>
+                        <span class="w-4/12 pl-2">Description</span>
+                        <span class="w-3/12 text-center text-[10px]">Raw Score (RS)</span>
+                        <span class="w-3/12 text-center text-[10px]">Highest Possible Score (HPS)</span>
+                        <span class="w-1/12 text-center"></span> <!-- Space for Delete button -->
+                    </div>
+                    <div id="pt-scores" class="space-y-1 score-container flex-grow pt-1">
+                        <!-- Inputs are generated by JS -->
+                    </div>
+                    <button onclick="addEntry('pt')" class="mt-3 text-xs py-1.5 bg-pt-200 text-pt-800 rounded-lg hover:bg-pt-600 hover:text-white transition duration-150 font-medium shadow-md hover:shadow-lg">
+                        + Add New Entry
+                    </button>
+                    <div class="flex space-x-2 font-bold mt-4 pt-3 border-t border-pt-200">
+                        <div id="pt-total-raw" class="w-1/2 bg-pt-100 p-2 rounded-md text-sm text-pt-800 transition duration-300">Total RS: 0</div>
+                        <div id="pt-total-hps" class="w-1/2 bg-pt-100 p-2 rounded-md text-sm text-pt-800 transition duration-300">Total HPS: 0</div>
+                    </div>
+                </div>
+
+                <!-- QUARTERLY ASSESSMENT (QA) - Yellow -->
+                <div class="bg-qa-50 p-4 rounded-lg flex flex-col transition duration-300">
+                    <h3 class="font-semibold text-lg text-qa-800 mb-2">Quarterly Assessment (QA)</h3>
+                    <!-- Header with Entry No. column (for consistency) -->
+                    <div class="flex items-center text-xs font-semibold text-text-subtle pb-1 border-b border-border-default">
+                        <span class="w-1/12 text-center">No.</span>
+                        <span class="w-4/12 pl-2">Description</span>
+                        <span class="w-3/12 text-center text-[10px]">Raw Score (RS)</span>
+                        <span class="w-3/12 text-center text-[10px]">Highest Possible Score (HPS)</span>
+                        <span class="w-1/12 text-center"></span>
+                    </div>
+                    <div id="qa-scores" class="space-y-1 score-container flex-grow max-h-none overflow-visible pt-1">
+                        <!-- Inputs are generated by JS (static 1 entry) -->
+                    </div>
+                    <div class="mt-4 pt-3"></div> <!-- Placeholder for the add button space -->
+                    <div class="flex space-x-2 font-bold mt-4 pt-3 border-t border-qa-200">
+                        <div id="qa-total-raw" class="w-1/2 bg-qa-100 p-2 rounded-md text-sm text-qa-800 transition duration-300">Total RS: 0</div>
+                        <div id="qa-total-hps" class="w-1/2 bg-qa-100 p-2 rounded-md text-sm text-qa-800 transition duration-300">Total HPS: 0</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Grade Output -->
+            <div class="mt-8 p-6 rounded-lg border-2 border-yellow-500 shadow-xl bg-gradient-to-r from-yellow-50 to-white dark:from-gray-800 dark:to-gray-900 grid grid-cols-2 gap-4 text-center transition duration-300">
+                <div>
+                    <p class="text-sm font-semibold text-gray-600 dark:text-gray-400">Calculated Initial Grade (IG)</p>
+                    <p class="text-4xl font-extrabold text-gray-800 dark:text-yellow-400"><span id="initial-grade-output" class="text-yellow-700 dark:text-yellow-400">0.00</span></p>
+                </div>
+                <div>
+                    <p class="text-sm font-semibold text-gray-600 dark:text-gray-400">Transmuted Quarterly Grade (QG)</p>
+                    <p class="text-4xl font-extrabold text-gray-800 dark:text-green-400"><span id="quarterly-grade-output" class="text-green-700 dark:text-green-400">60</span></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- CSV Download Button (PRIMARY ACTION - NOW GRAY) -->
+        <button onclick="downloadCSV()" class="w-full card bg-gray-600 text-white p-3 rounded-xl hover:bg-gray-700 transition duration-150 ease-in-out font-semibold flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl">
+            <!-- Download Icon -->
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5">
+                <path fill-rule="evenodd" d="M10 2a.75.75 0 0 1 .75.75v8.614l3.146-3.147a.75.75 0 0 1 1.06 1.06l-4.5 4.5a.75.75 0 0 1-1.06 0l-4.5-4.5a.75.75 0 1 1 1.06-1.06l3.146 3.147V2.75A.75.75 0 0 1 10 2Z" clip-rule="evenodd" />
+                <path d="M3.5 14.5a.75.75 0 0 0-1.5 0v1.75c0 .414.336.75.75.75h14.5a.75.75 0 0 0 .75-.75v-1.75a.75.75 0 0 0-1.5 0v1.75H4V14.5Z" />
+            </svg>
+            <span>Download Raw Score Data (Single Row CSV)</span>
+        </button>
+
+
+        <!-- Official Memo Link Card -->
+        <div id="memo-card" class="card p-6 rounded-xl text-center">
+            <p class="text-text-subtle mb-4 text-sm font-medium">Need the official reference? View the DepEd Orders for the K-12 Grading System:</p>
+            
+            <div class="flex flex-col md:flex-row space-y-3 md:space-y-0 md:space-x-4 justify-center">
+
+                <!-- JHS/Elementary Memo (DO 8, s. 2015) -->
+                <a href="https://www.deped.gov.ph/wp-content/uploads/2015/04/DO_s2015_08.pdf" target="_blank" 
+                   class="inline-flex items-center justify-center w-full px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition duration-150 ease-in-out font-medium shadow-md text-sm">
+                    <!-- PDF Icon (Download icon reused) -->
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4 mr-2">
+                        <path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.614L6.295 8.243a.75.75 0 0 0-1.09 1.026l4.25 4.5a.75.75 0 0 0 1.09 0l4.25-4.5a.75.75 0 0 0-1.09-1.026L10.75 11.364V2.75Z" />
+                        <path d="M3.5 14.5a.75.75 0 0 0-1.5 0v1.75c0 .414.336.75.75.75h14.5a.75.75 0 0 0 .75-.75v-1.75a.75.75 0 0 0-1.5 0v1.75H4V14.5Z" />
+                    </svg>
+                    K-12 Grades 1-10 (DO 8, s. 2015)
+                </a>
+
+                <!-- SHS Memo (DO 31, s. 2016) -->
+                <a href="https://www.deped.gov.ph/wp-content/uploads/2016/06/DO_s2016_031.pdf" target="_blank" 
+                   class="inline-flex items-center justify-center w-full px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition duration-150 ease-in-out font-medium shadow-md text-sm">
+                    <!-- PDF Icon (Download icon reused) -->
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4 mr-2">
+                        <path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.614L6.295 8.243a.75.75 0 0 0-1.09 1.026l4.25 4.5a.75.75 0 0 0 1.09 0l4.25-4.5a.75.75 0 0 0-1.09-1.026L10.75 11.364V2.75Z" />
+                        <path d="M3.5 14.5a.75.75 0 0 0-1.5 0v1.75c0 .414.336.75.75.75h14.5a.75.75 0 0 0 .75-.75v-1.75a.75.75 0 0 0-1.5 0v1.75H4V14.5Z" />
+                    </svg>
+                    K-12 Grades 11-12 (DO 31, s. 2016)
+                </a>
+            </div>
+        </div>
+
+        <!-- Credit Line (with Marquee effect) -->
+        <footer class="text-xs text-text-subtle pt-4 pb-2 text-center overflow-hidden">
+            <marquee behavior="scroll" direction="left" scrollamount="4">
+                Built by: Alvic M. Ramirez
+            </marquee>
+        </footer>
+    </div>
+
+    <script>
+        // --- Dark Mode Logic ---
+
+        function updateThemeIcon(isDark) {
+            const sunIcon = document.getElementById('sun-icon');
+            const moonIcon = document.getElementById('moon-icon');
+            if (isDark) {
+                sunIcon.classList.remove('hidden');
+                moonIcon.classList.add('hidden');
+            } else {
+                sunIcon.classList.add('hidden');
+                moonIcon.classList.remove('hidden');
+            }
+        }
+
+        function toggleDarkMode() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            updateThemeIcon(isDark);
+        }
+
+        function initializeTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            
+            // DEFAULT IS NOW LIGHT MODE (isDark = false)
+            let isDark = false; 
+
+            if (savedTheme) {
+                // If a theme preference is saved, use it.
+                isDark = savedTheme === 'dark';
+            } 
+            // If no theme is saved, isDark remains false, applying light mode.
+
+            if (isDark) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+            updateThemeIcon(isDark);
+        }
+
+        // --- Grade Calculation Logic ---
+
+        const WW_INITIAL_ACTIVITIES = 5;
+        const PT_INITIAL_ACTIVITIES = 5;
+        const QA_ACTIVITIES = 1;
+
+        const componentPrefixes = ['ww', 'pt', 'qa'];
+
+        const INITIAL_ACTIVITY_COUNTS = {
+            ww: WW_INITIAL_ACTIVITIES,
+            pt: PT_INITIAL_ACTIVITIES,
+            qa: QA_ACTIVITIES
+        };
+
+        // DepEd K-12 Transmutation Table (DO 8, s. 2015)
+        const TRANSMUTATION_TABLE = [
+            { ig_min: 98.40, qg: 99 }, { ig_min: 96.80, qg: 98 }, { ig_min: 95.20, qg: 97 },
+            { ig_min: 93.60, qg: 96 }, { ig_min: 92.00, qg: 95 }, { ig_min: 90.40, qg: 94 },
+            { ig_min: 88.80, qg: 93 }, { ig_min: 87.20, qg: 92 }, { ig_min: 85.60, qg: 91 },
+            { ig_min: 84.00, qg: 90 }, { ig_min: 82.40, qg: 89 }, { ig_min: 80.80, qg: 88 },
+            { ig_min: 79.20, qg: 87 }, { ig_min: 77.60, qg: 86 }, { ig_min: 76.00, qg: 85 },
+            { ig_min: 74.40, qg: 84 }, { ig_min: 72.80, qg: 83 }, { ig_min: 71.20, qg: 82 },
+            { ig_min: 69.60, qg: 81 }, { ig_min: 68.00, qg: 80 }, { ig_min: 66.40, qg: 79 },
+            { ig_min: 64.80, qg: 78 }, { ig_min: 63.20, qg: 77 }, { ig_min: 61.60, qg: 76 },
+            { ig_min: 60.00, qg: 75 },
+            { ig_min: 56.00, qg: 74 }, { ig_min: 52.00, qg: 73 }, { ig_min: 48.00, qg: 72 },
+            { ig_min: 44.00, qg: 71 }, { ig_min: 40.00, qg: 70 }, { ig_min: 36.00, qg: 69 },
+            { ig_min: 32.00, qg: 68 }, { ig_min: 28.00, qg: 67 }, { ig_min: 24.00, qg: 66 },
+            { ig_min: 20.00, qg: 65 }, { ig_min: 16.00, qg: 64 }, { ig_min: 12.00, qg: 63 },
+            { ig_min: 8.00, qg: 62 }, { ig_min: 4.00, qg: 61 }, { ig_min: 0.00, qg: 60 }
+        ].sort((a, b) => b.ig_min - a.ig_min);
+
+        function getQuarterlyGrade(initialGrade) {
+            if (initialGrade >= 100) return 100;
+            if (initialGrade < 0) return 60; 
+
+            for (const row of TRANSMUTATION_TABLE) {
+                if (initialGrade >= row.ig_min) {
+                    return row.qg;
+                }
+            }
+            return 60;
+        }
+
+        // --- SECTION 1: DYNAMIC INPUT GENERATION & ADDITION ---
+
+        function createEntryRow(prefix, entryNumber, isStatic = false) {
+            const row = document.createElement('div');
+            // Using flex for alignment
+            row.className = 'flex items-center entry-row py-1';
+            row.dataset.entryIndex = entryNumber;
+            row.dataset.component = prefix;
+
+            // The QA entry is static and should not be deleted. WW/PT entries can be deleted.
+            const deleteButtonHTML = isStatic ? 
+                `<div class="w-1/12"></div>` : 
+                `
+                <button onclick="deleteEntry(this, '${prefix}')" class="w-1/12 transition duration-150 flex items-center justify-center" title="Delete entry">
+                    <!-- Red filled circle with white X -->
+                    <span class="bg-red-600 hover:bg-red-700 text-white w-5 h-5 rounded-full flex items-center justify-center font-bold text-xs shadow-md">
+                        &times;
+                    </span>
+                </button>
+                `;
+
+            row.innerHTML = `
+                <!-- Entry Number (No.) (w-1/12) -->
+                <span class="w-1/12 text-center text-xs font-medium text-text-subtle">${entryNumber}</span>
+                <!-- Description Input (w-4/12) -->
+                <input type="text" data-type="label" class="input-field w-4/12 text-xs">
+                <!-- Raw Score (RS) (w-3/12) -->
+                <input type="number" data-type="raw" class="input-field text-sm w-3/12 text-center" min="0" oninput="calculateInitialGrade()">
+                <!-- Highest Possible Score (HPS) (w-3/12) -->
+                <input type="number" data-type="hps" class="input-field text-sm w-3/12 text-center" min="1" oninput="calculateInitialGrade()">
+                <!-- Delete Button Column (w-1/12) -->
+                ${deleteButtonHTML}
+            `;
+            return row;
+        }
+
+        function reIndexEntries(prefix) {
+            const container = document.getElementById(`${prefix}-scores`);
+            const rows = container.querySelectorAll('.entry-row');
+            rows.forEach((row, index) => {
+                const entryNumber = index + 1;
+                // Update the display number (first child element)
+                row.firstElementChild.textContent = entryNumber;
+                row.dataset.entryIndex = entryNumber;
+            });
+        }
+
+        function deleteEntry(buttonElement, prefix) {
+            const row = buttonElement.closest('.entry-row');
+            if (row) {
+                row.remove();
+                reIndexEntries(prefix); // Re-index remaining entries
+                calculateInitialGrade(); // Recalculate totals after deletion
+            }
+        }
+
+        function generateInitialInputs() {
+            componentPrefixes.forEach(prefix => {
+                const container = document.getElementById(`${prefix}-scores`);
+                container.innerHTML = '';
+                const count = INITIAL_ACTIVITY_COUNTS[prefix];
+                const isStatic = prefix === 'qa';
+
+                // QA only needs 1 entry
+                if (prefix === 'qa') {
+                    const row = createEntryRow(prefix, 1, isStatic);
+                    row.querySelector('input[data-type="label"]').value = "Quarterly Exam";
+                    container.appendChild(row);
+                } else {
+                    for (let i = 1; i < count + 1; i++) {
+                        const row = createEntryRow(prefix, i, isStatic);
+                        container.appendChild(row);
+                    }
+                }
+            });
+        }
+
+        function addEntry(prefix) {
+            const container = document.getElementById(`${prefix}-scores`);
+            // Determine the next entry number for display purposes
+            const nextEntryNumber = container.children.length + 1;
+            const newRow = createEntryRow(prefix, nextEntryNumber);
+            container.appendChild(newRow);
+            // Scroll to the new entry
+            container.scrollTop = container.scrollHeight;
+            calculateInitialGrade(); // Recalculate, although no scores are entered yet
+        }
+
+        // --- SECTION 2: QUARTERLY GRADE CALCULATOR LOGIC & DATA ---
+
+        // Weights based on DepEd Order No. 8, s. 2015 (JHS) and related orders (SHS)
+        const WEIGHTS = {
+            // JHS/Elementary (Grades 1-10) - DO 8, s. 2015 (Retained for completeness)
+            English: { ww: 30, pt: 50, qa: 20, label: "JHS/Elementary (Non-Sci/Math/MAPEH)" },
+            Science: { ww: 40, pt: 40, qa: 20, label: "JHS/Elementary Science" },
+            Mathematics: { ww: 40, pt: 40, qa: 20, label: "JHS/Elementary Mathematics" },
+            MAPEH: { ww: 20, pt: 60, qa: 20, label: "JHS/Elementary MAPEH/EPP/TLE" },
+            
+            // SHS (Grades 11-12) - Based on Table 5
+            // 1. Core Subjects
+            SHS_Core_Subjects: { ww: 25, pt: 50, qa: 25, label: "SHS Core Subjects" },
+            
+            // 2. Academic Track - All other subjects
+            SHS_Academic_AllOther: { ww: 25, pt: 45, qa: 30, label: "SHS Academic Track (All Other Subjects)" },
+            
+            // 3. Academic Track - Work Immersion/Research/Business Enterprise Simulation/Exhibit/Performance
+            SHS_Academic_ResearchImmersion: { ww: 35, pt: 40, qa: 25, label: "SHS Academic Track (Research / Immersion / Capstone)" },
+            
+            // 4. TVL/Sports/Arts and Design Track - All other subjects
+            SHS_TVL_AllOther: { ww: 20, pt: 60, qa: 20, label: "SHS TVL/Sports/Arts Track (All Other Subjects)" },
+            
+            // 5. TVL/Sports/Arts and Design Track - Work Immersion/Research/Exhibit/Performance
+            SHS_TVL_ResearchImmersion: { ww: 20, pt: 60, qa: 20, label: "SHS TVL/Sports/Arts Track (Research / Immersion / Capstone)" } 
+        };
+
+        function updateWeightDisplay(subjectGroup) {
+            const weights = WEIGHTS[subjectGroup];
+            const displayElement = document.getElementById('weight-display');
+
+            // Set dynamic background/text colors for the weight display based on the selected subject's WW color
+            const wwColorClass = 'bg-ww-50 border border-ww-100 text-ww-800';
+            
+            displayElement.className = `w-full md:w-1/2 p-3 rounded-xl flex flex-col md:flex-row items-center justify-around text-center font-extrabold transition duration-300 ${wwColorClass}`;
+
+
+            if (weights) {
+                // Use CSS variables for color consistency in the dynamic text
+                displayElement.innerHTML = `
+                    <div class="text-xs font-semibold uppercase text-text-subtle w-full mb-2 md:mb-0">${weights.label}</div>
+                    <div class="flex space-x-6 w-full md:w-auto justify-around">
+                        <div class="text-sm">
+                            <span class="font-bold" style="color: var(--color-ww-800)">WW:</span> ${weights.ww}%
+                        </div>
+                        <div class="text-sm">
+                            <span class="font-bold" style="color: var(--color-pt-800)">PT:</span> ${weights.pt}%
+                        </div>
+                        <div class="text-sm">
+                            <span class="font-bold" style="color: var(--color-qa-800)">QA:</span> ${weights.qa}%
+                        </div>
+                    </div>
+                `;
+            } else {
+                displayElement.textContent = "Select a subject to view component weights.";
+            }
+        }
+
+        function calculateComponentTotals(prefix) {
+            const container = document.getElementById(`${prefix}-scores`);
+            // Select only the raw/hps inputs inside rows that have not been deleted
+            const rawInputs = container.querySelectorAll('.entry-row input[data-type="raw"]');
+            const hpsInputs = container.querySelectorAll('.entry-row input[data-type="hps"]');
+            
+            let totalRaw = 0;
+            let totalHPS = 0;
+
+            for (let i = 0; i < rawInputs.length; i++) {
+                const rawScore = parseFloat(rawInputs[i].value) || 0;
+                const hps = parseFloat(hpsInputs[i].value) || 0;
+
+                // Only consider entries where HPS is valid (positive)
+                if (hps > 0) {
+                     // Raw score maxed at HPS and minimum of 0
+                     totalRaw += Math.min(Math.max(0, rawScore), hps); 
+                     totalHPS += hps;
+                }
+            }
+            return { totalRaw: parseFloat(totalRaw.toFixed(2)), totalHPS: parseFloat(totalHPS.toFixed(2)) };
+        }
+
+        function calculateWeightedScore(rawScore, hps, weight) {
+            // If the total HPS for the component is zero, the weighted score is zero.
+            if (hps <= 0) return 0; 
+            
+            // Percentage Score (PS) = (Total RS / Total HPS) * 100
+            const percentageScore = (rawScore / hps) * 100;
+
+            // Weighted Score (WS) = PS * Weight (e.g., 40% = 0.40)
+            const weightedScore = percentageScore * (weight / 100);
+            return weightedScore;
+        }
+
+        // Global variable to store the last calculated grades and subject
+        let lastCalculationData = {
+            subject: 'English', // JHS/Elementary default
+            initialGrade: 0.00,
+            quarterlyGrade: 60,
+            wwTotals: { totalRaw: 0, totalHPS: 0 },
+            ptTotals: { totalRaw: 0, totalHPS: 0 },
+            qaTotals: { totalRaw: 0, totalHPS: 0 }
+        };
+
+        function calculateInitialGrade() {
+            const subjectGroup = document.getElementById('subject-group').value;
+            const weights = WEIGHTS[subjectGroup];
+
+            // Handle case where weights might be undefined
+            if (!weights) {
+                document.getElementById('initial-grade-output').textContent = "0.00";
+                document.getElementById('quarterly-grade-output').textContent = "60";
+                updateWeightDisplay(null);
+                return;
+            }
+
+            // Update the display of weights
+            updateWeightDisplay(subjectGroup);
+
+            // 1. Calculate Totals for each component
+            const wwTotals = calculateComponentTotals('ww');
+            const ptTotals = calculateComponentTotals('pt');
+            const qaTotals = calculateComponentTotals('qa');
+
+            // 2. Display Totals
+            document.getElementById('ww-total-raw').textContent = `Total RS: ${wwTotals.totalRaw}`;
+            document.getElementById('ww-total-hps').textContent = `Total HPS: ${wwTotals.totalHPS}`;
+            document.getElementById('pt-total-raw').textContent = `Total RS: ${ptTotals.totalRaw}`;
+            document.getElementById('pt-total-hps').textContent = `Total HPS: ${ptTotals.totalHPS}`;
+            document.getElementById('qa-total-raw').textContent = `Total RS: ${qaTotals.totalRaw}`;
+            document.getElementById('qa-total-hps').textContent = `Total HPS: ${qaTotals.totalHPS}`;
+
+            // 3. Calculate Weighted Scores
+            const wsWW = calculateWeightedScore(wwTotals.totalRaw, wwTotals.totalHPS, weights.ww);
+            const wsPT = calculateWeightedScore(ptTotals.totalRaw, ptTotals.totalHPS, weights.pt);
+            const wsQA = calculateWeightedScore(qaTotals.totalRaw, qaTotals.totalHPS, weights.qa);
+
+            // 4. Initial Grade (IG)
+            let initialGrade = wsWW + wsPT + wsQA;
+
+            // Clamp the Initial Grade between 0 and 100
+            initialGrade = Math.min(Math.max(0, initialGrade), 100);
+
+            // 5. Calculate Transmuted Quarterly Grade (QG)
+            const calculatedQuarterlyGrade = getQuarterlyGrade(initialGrade);
+
+            // 6. Update Outputs
+            document.getElementById('initial-grade-output').textContent = initialGrade.toFixed(2);
+            document.getElementById('quarterly-grade-output').textContent = calculatedQuarterlyGrade;
+            
+            // 7. Update Global Data
+            lastCalculationData = {
+                subject: subjectGroup,
+                initialGrade: initialGrade.toFixed(2),
+                quarterlyGrade: calculatedQuarterlyGrade,
+                wwTotals,
+                ptTotals,
+                qaTotals
+            };
+        }
+
+        // --- SECTION 3: CSV DOWNLOAD LOGIC (MODIFIED) ---
+        
+        function getStudentInfo() {
+            // Helper to safely get value or default to empty string
+            const getValue = id => document.getElementById(id)?.value || '';
+            const subjectGroup = getValue('subject-group');
+            const weights = WEIGHTS[subjectGroup];
+
+            return {
+                name: getValue('student-name'),
+                grade: getValue('student-grade'),
+                section: getValue('student-section'),
+                subjectTeacher: getValue('subject-teacher'),
+                quarterNo: getValue('quarter-number'), 
+                subjectLabel: weights ? weights.label : 'N/A',
+                subjectCode: subjectGroup
+            };
+        }
+        
+        // Helper function to collect detailed scores for all entries in a component
+        function collectDetailedScores(prefix) {
+            const container = document.getElementById(`${prefix}-scores`);
+            const rows = container.querySelectorAll('.entry-row');
+            
+            const details = [];
+            rows.forEach((row) => {
+                const label = row.querySelector('input[data-type="label"]').value || '';
+                const raw = parseFloat(row.querySelector('input[data-type="raw"]').value) || 0;
+                const hps = parseFloat(row.querySelector('input[data-type="hps"]').value) || 0;
+                details.push({ label, raw, hps });
+            });
+            return details;
+        }
+
+        function convertToCSV() {
+            // 1. Get all necessary data
+            const studentInfo = getStudentInfo();
+            
+            // Helper to escape values for CSV
+            const sanitizeCSVValue = (value) => {
+                // Convert null/undefined/empty string to blank string for CSV, otherwise proceed
+                const strValue = (value === null || value === undefined) ? '' : String(value);
+                // Escape double quotes and wrap in double quotes
+                if (strValue.includes(',') || strValue.includes('"') || strValue.includes('\n') || strValue.trim() !== strValue) {
+                    return `"${strValue.replace(/"/g, '""')}"`;
+                }
+                return strValue;
+            };
+            
+            // --- DETAILED SCORE COLLECTION AND FLATTENING ---
+            let detailedHeaders = [];
+            let detailedData = [];
+            
+            // Helper to flatten details for a component
+            const flattenDetails = (prefix, details) => {
+                details.forEach((item, index) => {
+                    const entryNum = index + 
+                        (prefix === 'qa' ? 1 : 1); // QA always starts at 1, WW/PT starts at 1
+                    
+                    // Headers
+                    detailedHeaders.push(`${prefix.toUpperCase()}_Entry${entryNum}_Label`);
+                    detailedHeaders.push(`${prefix.toUpperCase()}_Entry${entryNum}_RS`);
+                    detailedHeaders.push(`${prefix.toUpperCase()}_Entry${entryNum}_HPS`);
+                    
+                    // Data
+                    detailedData.push(item.label);
+                    detailedData.push(item.raw);
+                    detailedData.push(item.hps);
+                });
+            };
+
+            // Collect and flatten scores for each component
+            flattenDetails('ww', collectDetailedScores('ww'));
+            flattenDetails('pt', collectDetailedScores('pt'));
+            flattenDetails('qa', collectDetailedScores('qa'));
+
+            // 2. Define Summary Headers (Only Student Info)
+            const summaryHeaders = [
+                "Name", "Grade", "Section", "Subject Label", "Subject Code", "Teacher", "Quarter"
+            ];
+
+            // 3. Define Summary Data Row (Only Student Info)
+            const summaryDataRow = [
+                studentInfo.name,
+                studentInfo.grade,
+                studentInfo.section,
+                studentInfo.subjectLabel,
+                studentInfo.subjectCode,
+                studentInfo.subjectTeacher,
+                studentInfo.quarterNo
+            ];
+            
+            // Combine all headers: [Student Info] + [Detailed Score Entries]
+            const finalHeaders = summaryHeaders.concat(detailedHeaders);
+            let csvContent = finalHeaders.map(sanitizeCSVValue).join(',') + '\n';
+
+            // Combine all data: [Student Info Data] + [Detailed Score Data]
+            const finalDataRow = summaryDataRow.concat(detailedData);
+            
+            // Apply sanitization to the single data row and join
+            csvContent += finalDataRow.map(sanitizeCSVValue).join(',');
+
+            return csvContent;
+        }
+
+        function downloadCSV() {
+            // Recalculate just before downloading to ensure latest data is used
+            calculateInitialGrade(); 
+            
+            const csv = convertToCSV();
+            const info = getStudentInfo();
+            
+            // Create a descriptive filename
+            const subject = info.subjectCode.replace(/[^a-zA-Z0-9_]/g, ''); 
+            const quarter = info.quarterNo ? `Q${info.quarterNo}_` : '';
+            const grade = info.grade ? `G${info.grade}`.replace(/[^a-zA-Z0-9]/g, '') : '';
+            const studentName = info.name.replace(/[^a-zA-Z0-9]/g, '');
+
+            let filename = "DepEd_RawScore_Data";
+            if(studentName) filename = `${studentName}_${filename}`;
+            if(grade) filename = `${filename}_${grade}`;
+            filename = `${filename}_${quarter}${subject}.csv`;
+            filename = filename.replace(/__+/g, '_').replace(/^_|_$/g, ''); // Cleanup multiple/leading/trailing underscores
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+
+            // Use temporary link trick to trigger download
+            const link = document.createElement("a");
+            if (link.download !== undefined) { 
+                const url = URL.createObjectURL(blob);
+                link.setAttribute("href", url);
+                link.setAttribute("download", filename);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            } else {
+                console.error("Download is not supported in this browser environment.");
+            }
+        }
+
+        // --- INITIALIZATION ---
+        
+        // Attach event listeners for subject group change and student info fields
+        document.getElementById('subject-group').addEventListener('input', calculateInitialGrade);
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeTheme(); // Check and apply saved theme, defaulting to light mode
+            generateInitialInputs();
+            // Force the initial subject to trigger the first calculation and weight display
+            document.getElementById('subject-group').value = lastCalculationData.subject;
+            calculateInitialGrade(); 
+        });
+    </script>
+</body>
+</html>
